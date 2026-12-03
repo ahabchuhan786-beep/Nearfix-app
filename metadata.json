@@ -1,0 +1,6 @@
+{
+  "name": "NearFix — Anything. Ordered. Delivered.",
+  "description": "All-in-one hyperlocal ordering and real-time delivery platform for Karachi featuring Customer Marketplace, Anything Request concierge, Merchant Portal, Rider Live GPS Console, and Launch Architecture.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,450 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Authenticated user role, live delivery location, and private profile metadata isolated to the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "role": { "type": "string", "enum": ["customer", "rider", "merchant"] },
+        "selectedZone": { "type": "string", "maxLength": 80 },
+        "liveAreaLabel": { "type": "string", "maxLength": 140 },
+        "liveDetail": { "type": "string", "maxLength": 220 },
+        "liveLat": { "type": "number" },
+        "liveLng": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "role", "updatedAt"]
+    },
+    "Shop": {
+      "title": "Shop",
+      "description": "Live verified storefront registered by a merchant for real-time catalog browsing and order dispatch.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 200 },
+        "image": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "zone": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 220 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "ownerName": { "type": "string", "maxLength": 100 },
+        "offeringType": { "type": "string", "enum": ["products", "services", "both"] },
+        "payoutMethod": { "type": "string", "enum": ["jazzcash", "easypaisa", "bank_transfer"] },
+        "payoutAccount": { "type": "string", "maxLength": 120 },
+        "etaMinutes": { "type": "number" },
+        "minOrderPkr": { "type": "number" },
+        "deliveryFeePkr": { "type": "number" },
+        "openingHours": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isOpen": { "type": "boolean" },
+        "approved": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "plan": { "type": "string", "enum": ["starter", "growth", "featured"] },
+        "commissionRate": { "type": "number" },
+        "supportsOwnDelivery": { "type": "boolean" },
+        "featured": { "type": "boolean" },
+        "cnicVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "category",
+        "zone",
+        "etaMinutes",
+        "minOrderPkr",
+        "deliveryFeePkr",
+        "openingHours",
+        "isOpen",
+        "approved",
+        "rating",
+        "reviewCount",
+        "plan",
+        "commissionRate",
+        "supportsOwnDelivery",
+        "featured",
+        "cnicVerified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Live product or service listing belonging to a verified storefront.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "brand": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "listingType": { "type": "string", "enum": ["product", "service"] },
+        "serviceDuration": { "type": "string", "maxLength": 60 },
+        "pricePkr": { "type": "number" },
+        "discountPricePkr": { "type": "number" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 400 },
+        "image": { "type": "string", "maxLength": 500 },
+        "inStock": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "orderCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "shopId",
+        "name",
+        "category",
+        "pricePkr",
+        "unit",
+        "inStock",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Real-time synchronized delivery, shopping, or parcel pickup order shared between customer, merchant, and riders.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "shopOwnerUid": { "type": "string", "maxLength": 128 },
+        "zone": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dropoffAddress": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "dropoffLat": { "type": "number" },
+        "dropoffLng": { "type": "number" },
+        "shopId": { "type": "string", "maxLength": 80 },
+        "shopName": { "type": "string", "maxLength": 120 },
+        "pickupAddress": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "pickupLat": { "type": "number" },
+        "pickupLng": { "type": "number" },
+        "orderType": { "type": "string", "enum": ["marketplace", "anything_request", "parcel_pickup"] },
+        "pricingMode": { "type": "string", "enum": ["normal", "flex"] },
+        "vehicleType": { "type": "string", "enum": ["bike", "car_van", "parcel_pickup"] },
+        "offeredDeliveryFeePkr": { "type": "number" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "itemsCount": { "type": "number" },
+        "subtotalPkr": { "type": "number" },
+        "deliveryFeePkr": { "type": "number" },
+        "totalPkr": { "type": "number" },
+        "actualSourcedPkr": { "type": "number" },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["wallet", "cod", "jazzcash", "easypaisa", "bank_transfer", "card"]
+        },
+        "deliverySpeed": { "type": "string", "enum": ["express", "standard", "scheduled"] },
+        "fleetMode": { "type": "string", "enum": ["nearfix_fleet", "shop_own"] },
+        "deliveryOtp": { "type": "string", "minLength": 4, "maxLength": 8 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "awaiting_quote",
+            "quote_received",
+            "placed",
+            "accepted",
+            "sourcing",
+            "ready_for_pickup",
+            "rider_assigned",
+            "picked_up",
+            "on_the_way",
+            "arriving_soon",
+            "delivered",
+            "cancelled"
+          ]
+        },
+        "customStage": { "type": "string", "maxLength": 60 },
+        "riderUid": { "type": "string", "maxLength": 128 },
+        "riderName": { "type": "string", "maxLength": 100 },
+        "riderEmail": { "type": "string", "maxLength": 160 },
+        "riderPhone": { "type": "string", "maxLength": 30 },
+        "riderRating": { "type": "number" },
+        "riderVehicle": { "type": "string", "maxLength": 80 },
+        "riderProgress": { "type": "number" },
+        "estimatedArrivalLabel": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "customerUid",
+        "customerName",
+        "zone",
+        "dropoffAddress",
+        "dropoffLat",
+        "dropoffLng",
+        "pickupAddress",
+        "pickupLat",
+        "pickupLng",
+        "orderType",
+        "summary",
+        "itemsCount",
+        "deliveryFeePkr",
+        "totalPkr",
+        "paymentMethod",
+        "deliverySpeed",
+        "fleetMode",
+        "deliveryOtp",
+        "status",
+        "riderProgress",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderQuote": {
+      "title": "OrderQuote",
+      "description": "Shopkeeper price quotation and customer counter-offer on an Anything custom request order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "merchantUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "shopId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "shopName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "quotedPricePkr": { "type": "number" },
+        "etaMinutes": { "type": "number" },
+        "note": { "type": "string", "maxLength": 300 },
+        "counterOfferPkr": { "type": "number" },
+        "counterStatus": { "type": "string", "enum": ["pending", "accepted"] },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "customerUid",
+        "merchantUid",
+        "shopId",
+        "shopName",
+        "quotedPricePkr",
+        "note",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderOffer": {
+      "title": "OrderOffer",
+      "description": "inDrive-style rider fare acceptance or counteroffer bid for a Flex delivery order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "riderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "riderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "riderPhone": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "riderRating": { "type": "number" },
+        "vehicleType": { "type": "string", "enum": ["bike", "car_van", "parcel_pickup"] },
+        "vehiclePlate": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "offeredFeePkr": { "type": "number" },
+        "originalCustomerOfferPkr": { "type": "number" },
+        "etaMinutes": { "type": "number" },
+        "note": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "customerUid",
+        "riderUid",
+        "riderName",
+        "riderPhone",
+        "riderRating",
+        "vehicleType",
+        "vehiclePlate",
+        "offeredFeePkr",
+        "originalCustomerOfferPkr",
+        "etaMinutes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderTracking": {
+      "title": "OrderTracking",
+      "description": "Live GPS telemetry published exclusively by the assigned rider during active delivery.",
+      "type": "object",
+      "properties": {
+        "riderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "active": { "type": "boolean" },
+        "gpsStatus": {
+          "type": "string",
+          "enum": ["active", "permission_denied", "unavailable", "timeout", "stopped"]
+        },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "heading": { "type": "number" },
+        "speed": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["riderUid", "active", "gpsStatus", "updatedAt"]
+    },
+    "OrderReview": {
+      "title": "OrderReview",
+      "description": "Customer post-delivery shop and rider rating locked to delivered orders.",
+      "type": "object",
+      "properties": {
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "shopRating": { "type": "number" },
+        "riderRating": { "type": "number" },
+        "comment": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerUid", "shopRating", "riderRating", "comment", "createdAt"]
+    },
+    "OrderMessage": {
+      "title": "OrderMessage",
+      "description": "Real-time chat message between customer and assigned rider for an active or completed order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "riderUid": { "type": "string", "maxLength": 128 },
+        "senderUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderRole": { "type": "string", "enum": ["customer", "rider"] },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "customerUid",
+        "senderUid",
+        "senderRole",
+        "senderName",
+        "text",
+        "createdAt"
+      ]
+    },
+    "UserWalletState": {
+      "title": "UserWalletState",
+      "description": "Real-time synchronized wallet balance buckets and rider earnings isolated to the owning user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "withdrawablePkr": { "type": "number" },
+        "refundCreditPkr": { "type": "number" },
+        "cashbackPkr": { "type": "number" },
+        "promoCreditPkr": { "type": "number" },
+        "totalBalancePkr": { "type": "number" },
+        "riderEarningsPkr": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "withdrawablePkr",
+        "refundCreditPkr",
+        "cashbackPkr",
+        "promoCreditPkr",
+        "totalBalancePkr",
+        "riderEarningsPkr",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletTransactionRecord": {
+      "title": "WalletTransactionRecord",
+      "description": "Real-time deposit, withdrawal, order payment, refund, cashback, and payout ledger entry for a user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "amountPkr": { "type": "number" },
+        "type": { "type": "string", "enum": ["credit", "debit"] },
+        "category": {
+          "type": "string",
+          "enum": ["deposit", "withdrawal", "order", "refund", "cashback", "payout"]
+        },
+        "method": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "destination": { "type": "string", "maxLength": 140 },
+        "referenceId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "status": { "type": "string", "enum": ["processing", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "uid",
+        "label",
+        "amountPkr",
+        "type",
+        "category",
+        "method",
+        "referenceId",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Private user account profile and live location isolated to the authenticated owner."
+    },
+    "/users/{userId}/wallet/{walletDocId}": {
+      "schema": { "$ref": "#/entities/UserWalletState" },
+      "description": "Real-time synchronized wallet balance document ('main') isolated to the authenticated owner."
+    },
+    "/users/{userId}/walletTransactions/{txnId}": {
+      "schema": { "$ref": "#/entities/WalletTransactionRecord" },
+      "description": "Real-time append-only wallet deposit, withdrawal, order, refund, and payout ledger entries for the owner."
+    },
+    "/shops/{shopId}": {
+      "schema": { "$ref": "#/entities/Shop" },
+      "description": "Verified merchant storefronts synchronized across customer, merchant, and rider apps."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Real-time product and service listings tied to verified storefronts."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Live order documents synchronized across customer, merchant, and assigned rider devices."
+    },
+    "/orders/{orderId}/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/OrderQuote" },
+      "description": "Shopkeeper price quotes and customer counter-offers for Anything custom requests."
+    },
+    "/orders/{orderId}/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/OrderOffer" },
+      "description": "Rider price acceptance and counteroffer bids for Flex orders, keyed by riderUid."
+    },
+    "/orders/{orderId}/tracking/{docId}": {
+      "schema": { "$ref": "#/entities/OrderTracking" },
+      "description": "Live rider GPS coordinate document ('live') under each order, writable only by the assigned rider during active delivery."
+    },
+    "/orders/{orderId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/OrderReview" },
+      "description": "Customer review document ('customer_review') created after delivery completion."
+    },
+    "/orders/{orderId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/OrderMessage" },
+      "description": "Real-time customer and assigned rider messages scoped to order participants."
+    }
+  }
+}

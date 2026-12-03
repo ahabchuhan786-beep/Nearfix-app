@@ -1,0 +1,893 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar: Global Default Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Security Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLatLng(lat, lng) {
+      return lat is number && lat >= -90 && lat <= 90 && lng is number && lng >= -180 && lng <= 180;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'name', 'role', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'phone', 'role', 'selectedZone',
+          'liveAreaLabel', 'liveDetail', 'liveLat', 'liveLng', 'updatedAt'
+        ])
+        && isValidId(data.uid) && data.uid == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.role in ['customer', 'rider', 'merchant']
+        && (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160))
+        && (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 30))
+        && (!('selectedZone' in data) || data.selectedZone == null || (data.selectedZone is string && data.selectedZone.size() <= 80))
+        && (!('liveAreaLabel' in data) || data.liveAreaLabel == null || (data.liveAreaLabel is string && data.liveAreaLabel.size() <= 140))
+        && (!('liveDetail' in data) || data.liveDetail == null || (data.liveDetail is string && data.liveDetail.size() <= 220))
+        && (
+          (!('liveLat' in data) && !('liveLng' in data))
+          || (data.liveLat == null && data.liveLng == null)
+          || isValidLatLng(data.liveLat, data.liveLng)
+        )
+        && data.updatedAt == request.time;
+    }
+
+    function isValidWalletState(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'withdrawablePkr', 'refundCreditPkr', 'cashbackPkr',
+          'promoCreditPkr', 'totalBalancePkr', 'riderEarningsPkr',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'withdrawablePkr', 'refundCreditPkr', 'cashbackPkr',
+          'promoCreditPkr', 'totalBalancePkr', 'riderEarningsPkr',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.withdrawablePkr is number && data.withdrawablePkr >= 0 && data.withdrawablePkr <= 10000000
+        && data.refundCreditPkr is number && data.refundCreditPkr >= 0 && data.refundCreditPkr <= 10000000
+        && data.cashbackPkr is number && data.cashbackPkr >= 0 && data.cashbackPkr <= 10000000
+        && data.promoCreditPkr is number && data.promoCreditPkr >= 0 && data.promoCreditPkr <= 10000000
+        && data.totalBalancePkr is number
+        && data.totalBalancePkr == data.withdrawablePkr + data.refundCreditPkr + data.cashbackPkr + data.promoCreditPkr
+        && data.riderEarningsPkr is number && data.riderEarningsPkr >= 0 && data.riderEarningsPkr <= 10000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWalletTxn(data, userId, txnId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'label', 'amountPkr', 'type', 'category',
+          'method', 'referenceId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'label', 'amountPkr', 'type', 'category',
+          'method', 'destination', 'referenceId', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == txnId
+        && isValidId(data.uid) && data.uid == userId && data.uid == request.auth.uid
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 160
+        && data.amountPkr is number && data.amountPkr >= 1 && data.amountPkr <= 5000000
+        && data.type in ['credit', 'debit']
+        && data.category in ['deposit', 'withdrawal', 'order', 'refund', 'cashback', 'payout']
+        && data.method is string && data.method.size() >= 1 && data.method.size() <= 80
+        && (!('destination' in data) || data.destination == null || (data.destination is string && data.destination.size() <= 140))
+        && data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 60
+        && data.status in ['processing', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShop(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'name', 'category', 'zone', 'etaMinutes',
+          'minOrderPkr', 'deliveryFeePkr', 'openingHours', 'isOpen', 'approved',
+          'rating', 'reviewCount', 'plan', 'commissionRate', 'supportsOwnDelivery',
+          'featured', 'cnicVerified', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'name', 'tagline', 'image', 'category', 'zone',
+          'address', 'phone', 'ownerName', 'offeringType', 'payoutMethod',
+          'payoutAccount', 'etaMinutes', 'minOrderPkr', 'deliveryFeePkr',
+          'openingHours', 'isOpen', 'approved', 'rating', 'reviewCount',
+          'plan', 'commissionRate', 'supportsOwnDelivery', 'featured',
+          'cnicVerified', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && (!('tagline' in data) || data.tagline == null || (data.tagline is string && data.tagline.size() <= 200))
+        && (!('image' in data) || data.image == null || (data.image is string && data.image.size() <= 500))
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 80
+        && (!('address' in data) || data.address == null || (data.address is string && data.address.size() <= 220))
+        && (!('phone' in data) || data.phone == null || (data.phone is string && data.phone.size() <= 30))
+        && (!('ownerName' in data) || data.ownerName == null || (data.ownerName is string && data.ownerName.size() <= 100))
+        && (!('offeringType' in data) || data.offeringType in ['products', 'services', 'both'])
+        && (!('payoutMethod' in data) || data.payoutMethod in ['jazzcash', 'easypaisa', 'bank_transfer'])
+        && (!('payoutAccount' in data) || data.payoutAccount == null || (data.payoutAccount is string && data.payoutAccount.size() <= 120))
+        && data.etaMinutes is number && data.etaMinutes >= 5 && data.etaMinutes <= 240
+        && data.minOrderPkr is number && data.minOrderPkr >= 0 && data.minOrderPkr <= 100000
+        && data.deliveryFeePkr is number && data.deliveryFeePkr >= 0 && data.deliveryFeePkr <= 10000
+        && data.openingHours is string && data.openingHours.size() >= 1 && data.openingHours.size() <= 80
+        && data.isOpen is bool
+        && data.approved is bool
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.reviewCount is number && data.reviewCount >= 0
+        && data.plan in ['starter', 'growth', 'featured']
+        && data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 0.5
+        && data.supportsOwnDelivery is bool
+        && data.featured is bool
+        && data.cnicVerified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'shopId', 'name', 'category', 'pricePkr',
+          'unit', 'inStock', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'shopId', 'name', 'brand', 'category',
+          'listingType', 'serviceDuration', 'pricePkr', 'discountPricePkr',
+          'unit', 'description', 'image', 'inStock', 'isPublic',
+          'rating', 'orderCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && isValidId(data.shopId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && (!('brand' in data) || data.brand == null || (data.brand is string && data.brand.size() <= 80))
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && (!('listingType' in data) || data.listingType in ['product', 'service'])
+        && (!('serviceDuration' in data) || data.serviceDuration == null || (data.serviceDuration is string && data.serviceDuration.size() <= 60))
+        && data.pricePkr is number && data.pricePkr >= 1 && data.pricePkr <= 5000000
+        && (!('discountPricePkr' in data) || data.discountPricePkr == null || (data.discountPricePkr is number && data.discountPricePkr >= 1 && data.discountPricePkr <= 5000000))
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 60
+        && (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 400))
+        && (!('image' in data) || data.image == null || (data.image is string && data.image.size() <= 500))
+        && data.inStock is bool
+        && data.isPublic is bool
+        && (!('rating' in data) || data.rating == null || (data.rating is number && data.rating >= 1 && data.rating <= 5))
+        && (!('orderCount' in data) || data.orderCount == null || (data.orderCount is number && data.orderCount >= 0))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderFields(data) {
+      return data.keys().hasAll([
+          'id', 'customerUid', 'customerName', 'zone', 'dropoffAddress',
+          'dropoffLat', 'dropoffLng', 'pickupAddress', 'pickupLat', 'pickupLng',
+          'orderType', 'summary', 'itemsCount', 'deliveryFeePkr', 'totalPkr',
+          'paymentMethod', 'deliverySpeed', 'fleetMode', 'deliveryOtp',
+          'status', 'riderProgress', 'riderUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'customerUid', 'customerName', 'shopOwnerUid', 'zone', 'dropoffAddress',
+          'dropoffLat', 'dropoffLng', 'shopId', 'shopName', 'pickupAddress',
+          'pickupLat', 'pickupLng', 'orderType', 'pricingMode', 'vehicleType',
+          'offeredDeliveryFeePkr', 'summary', 'itemsCount',
+          'subtotalPkr', 'deliveryFeePkr', 'totalPkr', 'actualSourcedPkr',
+          'paymentMethod', 'deliverySpeed', 'fleetMode', 'deliveryOtp',
+          'status', 'customStage', 'riderUid', 'riderName', 'riderEmail',
+          'riderPhone', 'riderRating', 'riderVehicle', 'riderProgress',
+          'estimatedArrivalLabel', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.customerUid)
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && (!('shopOwnerUid' in data) || data.shopOwnerUid == null || isValidId(data.shopOwnerUid))
+        && data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 80
+        && data.dropoffAddress is string && data.dropoffAddress.size() >= 1 && data.dropoffAddress.size() <= 220
+        && isValidLatLng(data.dropoffLat, data.dropoffLng)
+        && (!('shopId' in data) || data.shopId == null || (data.shopId is string && data.shopId.size() <= 80))
+        && (!('shopName' in data) || data.shopName == null || (data.shopName is string && data.shopName.size() <= 120))
+        && data.pickupAddress is string && data.pickupAddress.size() >= 1 && data.pickupAddress.size() <= 220
+        && isValidLatLng(data.pickupLat, data.pickupLng)
+        && data.orderType in ['marketplace', 'anything_request', 'parcel_pickup']
+        && (!('pricingMode' in data) || data.pricingMode in ['normal', 'flex'])
+        && (!('vehicleType' in data) || data.vehicleType in ['bike', 'car_van', 'parcel_pickup'])
+        && (!('offeredDeliveryFeePkr' in data) || (data.offeredDeliveryFeePkr is number && data.offeredDeliveryFeePkr >= 0 && data.offeredDeliveryFeePkr <= 50000))
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+        && data.itemsCount is number && data.itemsCount >= 0 && data.itemsCount <= 500
+        && (!('subtotalPkr' in data) || (data.subtotalPkr is number && data.subtotalPkr >= 0))
+        && data.deliveryFeePkr is number && data.deliveryFeePkr >= 0 && data.deliveryFeePkr <= 50000
+        && data.totalPkr is number && data.totalPkr >= 0
+        && (!('actualSourcedPkr' in data) || data.actualSourcedPkr == null || (data.actualSourcedPkr is number && data.actualSourcedPkr >= 0))
+        && data.paymentMethod in ['wallet', 'cod', 'jazzcash', 'easypaisa', 'bank_transfer', 'card']
+        && data.deliverySpeed in ['express', 'standard', 'scheduled']
+        && data.fleetMode in ['nearfix_fleet', 'shop_own']
+        && data.deliveryOtp is string && data.deliveryOtp.size() >= 4 && data.deliveryOtp.size() <= 8
+        && data.status in [
+          'awaiting_quote', 'quote_received', 'placed', 'accepted', 'sourcing',
+          'ready_for_pickup', 'rider_assigned', 'picked_up', 'on_the_way',
+          'arriving_soon', 'delivered', 'cancelled'
+        ]
+        && (!('customStage' in data) || data.customStage == null || (data.customStage is string && data.customStage.size() <= 60))
+        && (data.riderUid == null || isValidId(data.riderUid))
+        && (!('riderName' in data) || data.riderName == null || (data.riderName is string && data.riderName.size() <= 100))
+        && (!('riderEmail' in data) || data.riderEmail == null || (data.riderEmail is string && data.riderEmail.size() <= 160))
+        && (!('riderPhone' in data) || data.riderPhone == null || (data.riderPhone is string && data.riderPhone.size() <= 30))
+        && (!('riderRating' in data) || data.riderRating == null || (data.riderRating is number && data.riderRating >= 1 && data.riderRating <= 5))
+        && (!('riderVehicle' in data) || data.riderVehicle == null || (data.riderVehicle is string && data.riderVehicle.size() <= 80))
+        && data.riderProgress is number && data.riderProgress >= 0 && data.riderProgress <= 100
+        && (!('estimatedArrivalLabel' in data) || data.estimatedArrivalLabel == null || (data.estimatedArrivalLabel is string && data.estimatedArrivalLabel.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRiderTransition(fromStatus, toStatus) {
+      return (fromStatus in ['placed', 'accepted', 'sourcing', 'ready_for_pickup', 'rider_assigned']
+          && toStatus in ['rider_assigned', 'picked_up', 'on_the_way', 'arriving_soon', 'delivered'])
+        || (fromStatus == 'picked_up' && toStatus in ['picked_up', 'on_the_way', 'arriving_soon', 'delivered'])
+        || (fromStatus == 'on_the_way' && toStatus in ['on_the_way', 'arriving_soon', 'delivered'])
+        || (fromStatus == 'arriving_soon' && toStatus in ['arriving_soon', 'delivered']);
+    }
+
+    function isValidMerchantTransition(fromStatus, toStatus) {
+      return (fromStatus == 'placed' && toStatus in ['accepted', 'ready_for_pickup', 'picked_up', 'delivered'])
+        || (fromStatus == 'accepted' && toStatus in ['ready_for_pickup', 'picked_up', 'delivered'])
+        || (fromStatus == 'ready_for_pickup' && toStatus in ['picked_up', 'delivered'])
+        || (fromStatus == 'picked_up' && toStatus == 'delivered');
+    }
+
+    function isValidCustomerPrePickupTransition(fromStatus, toStatus) {
+      return !(fromStatus in ['delivered', 'cancelled'])
+        && (
+          toStatus == 'cancelled'
+          || (fromStatus in ['placed', 'awaiting_quote', 'quote_received', 'accepted', 'ready_for_pickup']
+              && toStatus in ['placed', 'quote_received', 'accepted', 'ready_for_pickup'])
+        );
+    }
+
+    function isValidOrderQuote(data, orderId, quoteId) {
+      return data.keys().hasAll([
+          'id', 'orderId', 'customerUid', 'merchantUid', 'shopId',
+          'shopName', 'quotedPricePkr', 'note', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderId', 'customerUid', 'merchantUid', 'shopId',
+          'shopName', 'quotedPricePkr', 'etaMinutes', 'note',
+          'counterOfferPkr', 'counterStatus', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == quoteId
+        && isValidId(data.orderId) && data.orderId == orderId
+        && isValidId(data.customerUid)
+        && isValidId(data.merchantUid)
+        && isValidId(data.shopId)
+        && data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120
+        && data.quotedPricePkr is number && data.quotedPricePkr >= 50 && data.quotedPricePkr <= 500000
+        && (!('etaMinutes' in data) || data.etaMinutes == null || (data.etaMinutes is number && data.etaMinutes >= 5 && data.etaMinutes <= 240))
+        && data.note is string && data.note.size() <= 300
+        && (!('counterOfferPkr' in data) || data.counterOfferPkr == null || (data.counterOfferPkr is number && data.counterOfferPkr >= 50 && data.counterOfferPkr <= 500000))
+        && (!('counterStatus' in data) || data.counterStatus == null || data.counterStatus in ['pending', 'accepted'])
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderOffer(data, orderId, offerId) {
+      return data.keys().hasAll([
+          'id', 'orderId', 'customerUid', 'riderUid', 'riderName',
+          'riderPhone', 'riderRating', 'vehicleType', 'vehiclePlate',
+          'offeredFeePkr', 'originalCustomerOfferPkr', 'etaMinutes',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderId', 'customerUid', 'riderUid', 'riderName',
+          'riderPhone', 'riderRating', 'vehicleType', 'vehiclePlate',
+          'offeredFeePkr', 'originalCustomerOfferPkr', 'etaMinutes',
+          'note', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id) && data.id == offerId
+        && isValidId(data.orderId) && data.orderId == orderId
+        && isValidId(data.customerUid)
+        && isValidId(data.riderUid) && data.riderUid == offerId
+        && data.riderName is string && data.riderName.size() >= 1 && data.riderName.size() <= 100
+        && data.riderPhone is string && data.riderPhone.size() >= 3 && data.riderPhone.size() <= 30
+        && data.riderRating is number && data.riderRating >= 1 && data.riderRating <= 5
+        && data.vehicleType in ['bike', 'car_van', 'parcel_pickup']
+        && data.vehiclePlate is string && data.vehiclePlate.size() >= 1 && data.vehiclePlate.size() <= 80
+        && data.offeredFeePkr is number && data.offeredFeePkr >= 50 && data.offeredFeePkr <= 50000
+        && data.originalCustomerOfferPkr is number && data.originalCustomerOfferPkr >= 50 && data.originalCustomerOfferPkr <= 50000
+        && data.etaMinutes is number && data.etaMinutes >= 1 && data.etaMinutes <= 240
+        && (!('note' in data) || data.note == null || (data.note is string && data.note.size() <= 200))
+        && data.status in ['pending', 'accepted', 'declined']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTracking(data) {
+      return data.keys().hasAll(['riderUid', 'active', 'gpsStatus', 'updatedAt'])
+        && data.keys().hasOnly([
+          'riderUid', 'active', 'gpsStatus', 'lat', 'lng',
+          'accuracy', 'heading', 'speed', 'updatedAt'
+        ])
+        && isValidId(data.riderUid)
+        && data.riderUid == request.auth.uid
+        && data.active is bool
+        && data.gpsStatus in ['active', 'permission_denied', 'unavailable', 'timeout', 'stopped']
+        && (
+          (data.active == true && data.gpsStatus == 'active'
+            && isValidLatLng(data.lat, data.lng)
+            && (!('accuracy' in data) || data.accuracy == null || (data.accuracy is number && data.accuracy >= 0)))
+          || (data.active == false && data.gpsStatus != 'active'
+            && (!('lat' in data) || data.lat == null || isValidLatLng(data.lat, data.lng))
+            && (!('lng' in data) || data.lng == null || isValidLatLng(data.lat, data.lng)))
+        )
+        && (!('heading' in data) || data.heading == null || (data.heading is number && data.heading >= 0 && data.heading <= 360))
+        && (!('speed' in data) || data.speed == null || (data.speed is number && data.speed >= 0))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['customerUid', 'shopRating', 'riderRating', 'comment', 'createdAt'])
+        && data.keys().hasOnly(['customerUid', 'shopRating', 'riderRating', 'comment', 'createdAt'])
+        && data.customerUid == request.auth.uid
+        && data.shopRating is number && data.shopRating >= 1 && data.shopRating <= 5
+        && data.riderRating is number && data.riderRating >= 1 && data.riderRating <= 5
+        && data.comment is string && data.comment.size() <= 500
+        && data.createdAt == request.time;
+    }
+
+    function isValidOrderMessage(data, orderId, messageId) {
+      return data.keys().hasAll([
+          'id', 'orderId', 'customerUid', 'senderUid',
+          'senderRole', 'senderName', 'text', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'orderId', 'customerUid', 'riderUid', 'senderUid',
+          'senderRole', 'senderName', 'text', 'createdAt'
+        ])
+        && isValidId(data.id) && data.id == messageId
+        && isValidId(data.orderId) && data.orderId == orderId
+        && isValidId(data.customerUid)
+        && (!('riderUid' in data) || data.riderUid == null || isValidId(data.riderUid))
+        && isValidId(data.senderUid) && data.senderUid == request.auth.uid
+        && data.senderRole in ['customer', 'rider']
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
+        && data.createdAt == request.time;
+    }
+
+    function parentOrder(orderId) {
+      return get(/databases/$(database)/documents/orders/$(orderId)).data;
+    }
+
+    // 1. Users Collection (PII & live location isolated to owner)
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming());
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'email', 'phone', 'role', 'selectedZone',
+          'liveAreaLabel', 'liveDetail', 'liveLat', 'liveLng', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // 1a. Real-Time User Wallet Balance Buckets (Master Gate: Parent User Owner Only)
+      match /wallet/{walletDocId} {
+        allow get: if isVerifiedUser()
+          && isValidId(userId)
+          && walletDocId == 'main'
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && walletDocId == 'main'
+          && request.auth.uid == userId
+          && isValidWalletState(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && walletDocId == 'main'
+          && request.auth.uid == userId
+          && isValidWalletState(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'withdrawablePkr', 'refundCreditPkr', 'cashbackPkr',
+            'promoCreditPkr', 'totalBalancePkr', 'riderEarningsPkr', 'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        allow delete: if false;
+      }
+
+      // 1b. Real-Time Wallet Deposit/Withdrawal/Order Ledger (Master Gate + Atomicity + Terminal Lock)
+      match /walletTransactions/{txnId} {
+        allow get: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(txnId)
+          && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        allow list: if isVerifiedUser()
+          && request.auth.uid == userId
+          && existing().uid == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(txnId)
+          && request.auth.uid == userId
+          && isValidWalletTxn(incoming(), userId, txnId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/wallet/main)
+          && getAfter(/databases/$(database)/documents/users/$(userId)/wallet/main).data.updatedAt == request.time;
+
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(txnId)
+          && request.auth.uid == userId
+          && isValidWalletTxn(incoming(), userId, txnId)
+          && existing().status == 'processing'
+          && incoming().status == 'completed'
+          && incoming().id == existing().id
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+
+        allow delete: if false;
+      }
+    }
+
+    // 2. Live Verified Shops Collection
+    match /shops/{shopId} {
+      allow get: if isVerifiedUser()
+        && isValidId(shopId)
+        && (existing().approved == true || existing().ownerUid == request.auth.uid);
+
+      allow list: if isVerifiedUser()
+        && (existing().approved == true || existing().ownerUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(shopId)
+        && isValidShop(incoming())
+        && incoming().id == shopId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(shopId)
+        && isValidShop(incoming())
+        && existing().ownerUid == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isOpen', 'openingHours', 'deliveryFeePkr', 'minOrderPkr',
+          'supportsOwnDelivery', 'tagline', 'address', 'phone',
+          'ownerName', 'offeringType', 'payoutMethod', 'payoutAccount',
+          'rating', 'reviewCount', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 3. Live Products & Services Collection
+    match /products/{productId} {
+      allow get: if isVerifiedUser()
+        && isValidId(productId)
+        && (existing().isPublic == true || existing().ownerUid == request.auth.uid);
+
+      allow list: if isVerifiedUser()
+        && (existing().isPublic == true || existing().ownerUid == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().id == productId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/shops/$(incoming().shopId))
+        && get(/databases/$(database)/documents/shops/$(incoming().shopId)).data.ownerUid == request.auth.uid;
+
+      allow update: if isVerifiedUser()
+        && isValidId(productId)
+        && isValidProduct(incoming())
+        && existing().ownerUid == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().shopId == existing().shopId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'inStock', 'name', 'pricePkr', 'discountPricePkr',
+          'unit', 'description', 'serviceDuration', 'isPublic', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 4. Real-Time Synchronized Orders Collection
+    match /orders/{orderId} {
+      allow get: if isVerifiedUser()
+        && isValidId(orderId)
+        && (
+          existing().customerUid == request.auth.uid
+          || existing().riderUid == request.auth.uid
+          || existing().shopOwnerUid == request.auth.uid
+          || (existing().riderUid == null && existing().status in ['placed', 'awaiting_quote', 'quote_received', 'accepted', 'ready_for_pickup', 'sourcing'])
+        );
+
+      allow list: if isVerifiedUser()
+        && (
+          existing().customerUid == request.auth.uid
+          || existing().riderUid == request.auth.uid
+          || existing().shopOwnerUid == request.auth.uid
+          || existing().riderUid == null
+        );
+
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrderFields(incoming())
+        && incoming().id == orderId
+        && incoming().customerUid == request.auth.uid
+        && incoming().riderUid == null
+        && incoming().status in ['placed', 'awaiting_quote']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrderFields(incoming())
+        && !(existing().status in ['delivered', 'cancelled'])
+        && incoming().id == existing().id
+        && incoming().customerUid == existing().customerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Rider directly claims an unassigned order
+          (
+            existing().riderUid == null
+            && existing().status in ['placed', 'accepted', 'ready_for_pickup', 'sourcing']
+            && incoming().riderUid == request.auth.uid
+            && incoming().status == 'rider_assigned'
+            && incoming().shopOwnerUid == existing().shopOwnerUid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'riderUid', 'riderName', 'riderEmail', 'riderPhone',
+              'riderRating', 'riderVehicle', 'status', 'customStage',
+              'riderProgress', 'estimatedArrivalLabel', 'updatedAt'
+            ])
+          )
+          // Action 2: Assigned rider advances active delivery status
+          || (
+            existing().riderUid == request.auth.uid
+            && incoming().riderUid == existing().riderUid
+            && incoming().shopOwnerUid == existing().shopOwnerUid
+            && isValidRiderTransition(existing().status, incoming().status)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'customStage', 'riderProgress', 'actualSourcedPkr',
+              'subtotalPkr', 'totalPkr', 'estimatedArrivalLabel', 'updatedAt'
+            ])
+          )
+          // Action 3: Customer updates pre-pickup order, flex fare, approves quote, or cancels
+          || (
+            existing().customerUid == request.auth.uid
+            && incoming().riderUid == existing().riderUid
+            && isValidCustomerPrePickupTransition(existing().status, incoming().status)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'customStage', 'shopId', 'shopName', 'shopOwnerUid',
+              'pickupAddress', 'pickupLat', 'pickupLng', 'subtotalPkr',
+              'deliveryFeePkr', 'offeredDeliveryFeePkr', 'totalPkr',
+              'paymentMethod', 'riderProgress', 'updatedAt'
+            ])
+          )
+          // Action 4: Customer selects a rider offer atomically from /offers/{riderUid}
+          || (
+            existing().customerUid == request.auth.uid
+            && existing().riderUid == null
+            && existing().status in ['placed', 'accepted', 'ready_for_pickup', 'sourcing']
+            && incoming().riderUid != null
+            && isValidId(incoming().riderUid)
+            && incoming().status == 'rider_assigned'
+            && incoming().shopOwnerUid == existing().shopOwnerUid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'riderUid', 'riderName', 'riderPhone', 'riderRating', 'riderVehicle',
+              'deliveryFeePkr', 'totalPkr', 'status', 'customStage',
+              'riderProgress', 'estimatedArrivalLabel', 'updatedAt'
+            ])
+            && existsAfter(/databases/$(database)/documents/orders/$(orderId)/offers/$(incoming().riderUid))
+            && getAfter(/databases/$(database)/documents/orders/$(orderId)/offers/$(incoming().riderUid)).data.status == 'accepted'
+            && getAfter(/databases/$(database)/documents/orders/$(orderId)/offers/$(incoming().riderUid)).data.offeredFeePkr == incoming().deliveryFeePkr
+          )
+          // Action 5: Assigned shop owner fulfills marketplace order (accept, ready, or shop_own delivery)
+          || (
+            existing().shopOwnerUid == request.auth.uid
+            && incoming().riderUid == existing().riderUid
+            && incoming().shopOwnerUid == existing().shopOwnerUid
+            && isValidMerchantTransition(existing().status, incoming().status)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'customStage', 'fleetMode', 'riderName',
+              'riderProgress', 'estimatedArrivalLabel', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+
+      // 5. Custom Quotes Subcollection (Merchant Quotes on Anything Requests)
+      match /quotes/{quoteId} {
+        allow get: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(quoteId)
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && (
+            parentOrder(orderId).customerUid == request.auth.uid
+            || existing().merchantUid == request.auth.uid
+          );
+
+        allow list: if isVerifiedUser()
+          && (
+            existing().customerUid == request.auth.uid
+            || existing().merchantUid == request.auth.uid
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(quoteId)
+          && isValidOrderQuote(incoming(), orderId, quoteId)
+          && incoming().merchantUid == request.auth.uid
+          && incoming().status == 'pending'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && parentOrder(orderId).customerUid == incoming().customerUid
+          && parentOrder(orderId).orderType == 'anything_request'
+          && !(parentOrder(orderId).status in ['delivered', 'cancelled']);
+
+        allow update: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(quoteId)
+          && isValidOrderQuote(incoming(), orderId, quoteId)
+          && incoming().id == existing().id
+          && incoming().orderId == existing().orderId
+          && incoming().customerUid == existing().customerUid
+          && incoming().merchantUid == existing().merchantUid
+          && incoming().shopId == existing().shopId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && !(parentOrder(orderId).status in ['delivered', 'cancelled'])
+          && (
+            // Merchant updates quote price or note
+            (
+              existing().merchantUid == request.auth.uid
+              && incoming().status == 'pending'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'quotedPricePkr', 'etaMinutes', 'note', 'updatedAt'
+              ])
+            )
+            // Customer counter-negotiates or accepts/declines quote
+            || (
+              parentOrder(orderId).customerUid == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'quotedPricePkr', 'counterOfferPkr', 'counterStatus', 'status', 'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if false;
+      }
+
+      // 6. Flex Rider Bids & Counteroffers Subcollection
+      match /offers/{offerId} {
+        allow get: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(offerId)
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && (
+            parentOrder(orderId).customerUid == request.auth.uid
+            || offerId == request.auth.uid
+          );
+
+        allow list: if isVerifiedUser()
+          && (
+            existing().customerUid == request.auth.uid
+            || existing().riderUid == request.auth.uid
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(offerId)
+          && offerId == request.auth.uid
+          && isValidOrderOffer(incoming(), orderId, offerId)
+          && incoming().riderUid == request.auth.uid
+          && incoming().status == 'pending'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && parentOrder(orderId).customerUid == incoming().customerUid
+          && parentOrder(orderId).riderUid == null
+          && parentOrder(orderId).status in ['placed', 'accepted', 'ready_for_pickup', 'sourcing'];
+
+        allow update: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(offerId)
+          && isValidOrderOffer(incoming(), orderId, offerId)
+          && incoming().id == existing().id
+          && incoming().orderId == existing().orderId
+          && incoming().customerUid == existing().customerUid
+          && incoming().riderUid == existing().riderUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && !(parentOrder(orderId).status in ['delivered', 'cancelled'])
+          && (
+            // Rider updates their counteroffer / ETA while order is still unassigned
+            (
+              offerId == request.auth.uid
+              && parentOrder(orderId).riderUid == null
+              && existing().status == 'pending'
+              && incoming().status == 'pending'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'offeredFeePkr', 'etaMinutes', 'note', 'vehicleType', 'vehiclePlate', 'updatedAt'
+              ])
+            )
+            // Customer accepts or declines the rider's offer (accept must atomically assign parent order)
+            || (
+              parentOrder(orderId).customerUid == request.auth.uid
+              && existing().status == 'pending'
+              && incoming().status in ['accepted', 'declined']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              && (
+                incoming().status == 'declined'
+                || (
+                  incoming().status == 'accepted'
+                  && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.riderUid == offerId
+                  && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.status == 'rider_assigned'
+                )
+              )
+            )
+          );
+
+        allow delete: if false;
+      }
+
+      // 7. Live Rider GPS Subcollection (Master Gate: Assigned Rider Only while Active)
+      match /tracking/{docId} {
+        allow get: if isVerifiedUser()
+          && isValidId(orderId)
+          && docId == 'live'
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && (
+            parentOrder(orderId).customerUid == request.auth.uid
+            || parentOrder(orderId).riderUid == request.auth.uid
+          );
+
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(orderId)
+          && docId == 'live'
+          && isValidTracking(incoming())
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && parentOrder(orderId).riderUid == request.auth.uid
+          && parentOrder(orderId).status in ['rider_assigned', 'picked_up', 'on_the_way', 'arriving_soon'];
+
+        allow update: if isVerifiedUser()
+          && isValidId(orderId)
+          && docId == 'live'
+          && isValidTracking(incoming())
+          && incoming().riderUid == existing().riderUid
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'riderUid', 'active', 'gpsStatus', 'lat', 'lng',
+            'accuracy', 'heading', 'speed', 'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && parentOrder(orderId).riderUid == request.auth.uid
+          && parentOrder(orderId).status in ['rider_assigned', 'picked_up', 'on_the_way', 'arriving_soon'];
+
+        allow delete: if false;
+      }
+
+      // 8. Post-Delivery Reviews Subcollection
+      match /reviews/{reviewId} {
+        allow get: if isVerifiedUser()
+          && isValidId(orderId)
+          && reviewId == 'customer_review'
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && parentOrder(orderId).customerUid == request.auth.uid;
+
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(orderId)
+          && reviewId == 'customer_review'
+          && isValidReview(incoming())
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && parentOrder(orderId).customerUid == request.auth.uid
+          && parentOrder(orderId).status == 'delivered';
+
+        allow update, delete: if false;
+      }
+
+      // 9. Real-Time Customer & Rider Chat Messages Subcollection
+      match /messages/{messageId} {
+        allow get: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(messageId)
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && (
+            parentOrder(orderId).customerUid == request.auth.uid
+            || parentOrder(orderId).riderUid == request.auth.uid
+          );
+
+        allow list: if isVerifiedUser()
+          && (
+            existing().customerUid == request.auth.uid
+            || existing().riderUid == request.auth.uid
+          );
+
+        allow create: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(messageId)
+          && isValidOrderMessage(incoming(), orderId, messageId)
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && parentOrder(orderId).customerUid == incoming().customerUid
+          && (
+            (incoming().senderRole == 'customer'
+              && parentOrder(orderId).customerUid == request.auth.uid
+              && (!('riderUid' in incoming()) || incoming().riderUid == parentOrder(orderId).riderUid))
+            || (incoming().senderRole == 'rider'
+              && parentOrder(orderId).riderUid == request.auth.uid
+              && ('riderUid' in incoming()) && incoming().riderUid == request.auth.uid)
+          );
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

@@ -1,0 +1,187 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --nf-accent: #0E766E;
+    --nf-accent-hover: #095c55;
+    --nf-highlight: #0E766E;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f4f7f7;
+    background-image: radial-gradient(
+      ellipse 115% 440px at 50% 0%,
+      #bfece4 0%,
+      #dff5f1 42%,
+      #f4f7f7 82%
+    );
+    background-repeat: no-repeat;
+    color: #1c1e21;
+  }
+
+  html.dark body {
+    background-color: #0e1414;
+    background-image: radial-gradient(
+      ellipse 115% 440px at 50% 0%,
+      #113330 0%,
+      #102322 42%,
+      #0e1414 82%
+    );
+    background-repeat: no-repeat;
+    color: #f5f6f8;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+/* Hide horizontal scrollbar lines everywhere by default; show only while actively swiping */
+[class*="overflow-x-auto"],
+.swipe-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+[class*="overflow-x-auto"]::-webkit-scrollbar,
+.swipe-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+[class*="overflow-x-auto"].is-swiping,
+.swipe-scroll.is-swiping {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(14, 118, 110, 0.34) transparent;
+}
+
+[class*="overflow-x-auto"].is-swiping::-webkit-scrollbar,
+.swipe-scroll.is-swiping::-webkit-scrollbar {
+  display: block;
+  height: 3px;
+}
+
+[class*="overflow-x-auto"].is-swiping::-webkit-scrollbar-track,
+.swipe-scroll.is-swiping::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+[class*="overflow-x-auto"].is-swiping::-webkit-scrollbar-thumb,
+.swipe-scroll.is-swiping::-webkit-scrollbar-thumb {
+  background: rgba(14, 118, 110, 0.34);
+  border-radius: 9999px;
+}
+
+html.dark [class*="overflow-x-auto"].is-swiping,
+html.dark .swipe-scroll.is-swiping {
+  scrollbar-color: rgba(94, 234, 212, 0.36) transparent;
+}
+
+html.dark [class*="overflow-x-auto"].is-swiping::-webkit-scrollbar-thumb,
+html.dark .swipe-scroll.is-swiping::-webkit-scrollbar-thumb {
+  background: rgba(94, 234, 212, 0.36);
+}
+
+@keyframes nfSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nfSlideInRight {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nfSlideInLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-20px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nfFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes nfBannerSlide {
+  from {
+    opacity: 0.4;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-slide-up {
+  animation: nfSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-slide-in-right {
+  animation: nfSlideInRight 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-slide-in-left {
+  animation: nfSlideInLeft 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-fade-in {
+  animation: nfFadeIn 0.18s ease-out both;
+}
+
+.animate-banner-slide {
+  animation: nfBannerSlide 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-up,
+  .animate-slide-in-right,
+  .animate-slide-in-left,
+  .animate-fade-in,
+  .animate-banner-slide {
+    animation: none !important;
+  }
+}
