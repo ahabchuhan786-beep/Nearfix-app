@@ -62,6 +62,7 @@ import {
   SavedPaymentMethod,
   Shop,
   SupportTicket,
+  WalletActionResult,
   WalletBuckets,
   WalletTransaction,
 } from '../types/dropr';
@@ -75,8 +76,15 @@ interface AccountScreenProps {
   walletBuckets: WalletBuckets;
   walletBalancePkr: number;
   walletTxns: WalletTransaction[];
-  onTopUpWallet: (amountPkr: number) => void;
-  onWithdrawWallet: (amountPkr: number, destination: string) => void;
+  onTopUpWallet: (
+    amountPkr: number,
+    methodLabel?: string,
+    referenceNote?: string
+  ) => Promise<WalletActionResult> | WalletActionResult | void;
+  onWithdrawWallet: (
+    amountPkr: number,
+    destination: string
+  ) => Promise<WalletActionResult> | WalletActionResult | void;
   onRedeemPoints: (points: number) => void;
   savedAddresses: SavedAddress[];
   activeAddressId: string;
@@ -106,7 +114,12 @@ interface AccountScreenProps {
   products: Product[];
   wishlistIds: string[];
   favouriteShopIds: string[];
+  priceDropWatchIds?: string[];
   recentlyViewedIds: string[];
+  onToggleWishlist?: (productId: string) => void;
+  onToggleFavouriteShop?: (shopId: string) => void;
+  onTogglePriceDropWatch?: (productId: string) => void;
+  onToggleFavouriteRequest?: (orderId: string) => void;
   supportTickets: SupportTicket[];
   onSubmitTicket: (ticket: Omit<SupportTicket, 'id' | 'status' | 'createdAt'>) => void;
   onUpdateCart: (product: Product, delta: number, variation?: string) => void;
@@ -115,12 +128,16 @@ interface AccountScreenProps {
   onOpenProductDetail: (product: Product) => void;
   onNavigateTab: (tab: CustomerTab) => void;
   onClearCache: () => void;
+  onSwitchToMerchant?: () => void;
   authUser?: FirebaseUser | null;
   isAuthBusy?: boolean;
   isOffline?: boolean;
   onSignInGoogle?: () => void;
   onSignOutGoogle?: () => void;
+  onOpenAuthModal?: (tab?: 'signin' | 'signup', role?: 'buyer' | 'seller') => void;
   initialPanelSignal?: { panel: AccountPanelId; seq: number } | null;
+  settingsSignal?: number;
+  openSettingsSignal?: number;
   isLoading?: boolean;
 }
 
