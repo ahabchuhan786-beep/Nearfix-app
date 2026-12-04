@@ -2627,7 +2627,13 @@ export const CustomerWorkspace: React.FC<CustomerWorkspaceProps> = ({
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => {
+                      if (tab.id === 'account') {
+                        setAccountPanelSignal(null);
+                        setOpenSettingsSeq(0);
+                      }
+                      setActiveTab(tab.id);
+                    }}
                     className={`relative flex flex-col items-center justify-center text-[10px] rounded-full transition-colors ${
                       active
                         ? 'text-[#0E766E] dark:text-[#5eead4] font-bold'

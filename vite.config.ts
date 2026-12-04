@@ -19,8 +19,8 @@ export default defineConfig(() => {
           short_name: 'NearFix',
           description:
             'All-in-one hyperlocal ordering, Flex ride/parcel bidding, and real-time GPS delivery platform.',
-          theme_color: '#4d7c0f',
-          background_color: '#faf8f3',
+          theme_color: '#0E766E',
+          background_color: '#f4f7f7',
           display: 'standalone',
           start_url: '/',
           scope: '/',

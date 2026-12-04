@@ -19,7 +19,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
       <button
         type="button"
         onClick={install}
-        className={`inline-flex items-center gap-1.5 font-semibold text-[#3f6212] dark:text-[#bef264] bg-[#f4f8ee] dark:bg-[#22291d] border border-[#d6e4c3] dark:border-[#37462d] hover:bg-[#e9f2dc] dark:hover:bg-[#2b3525] rounded-xl transition-colors whitespace-nowrap shrink-0 ${
+        className={`inline-flex items-center gap-1.5 font-semibold text-[#0E766E] dark:text-[#5eead4] bg-[#e6f7f4] dark:bg-[#192928] border border-[#b5e9df] dark:border-[#2a4542] hover:bg-[#d2f1eb] dark:hover:bg-[#1f3432] rounded-xl transition-colors whitespace-nowrap shrink-0 ${
           compact ? 'px-2.5 py-1.5 text-xs min-h-[36px]' : 'px-3.5 py-2 text-xs'
         }`}
       >
@@ -73,7 +73,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="w-full rounded-xl bg-[#4d7c0f] hover:bg-[#3f6212] py-2 text-xs font-semibold text-white transition-colors"
+                className="w-full rounded-xl bg-[#0E766E] hover:bg-[#095c55] py-2 text-xs font-semibold text-white transition-colors"
               >
                 Got it
               </button>
